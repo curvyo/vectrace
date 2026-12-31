@@ -181,7 +181,7 @@ fn criterion_28_neighbours_share_one_boundary() {
     assert!(
         common
             .iter()
-            .any(|p| (p.x - junction.0).hypot(p.y - junction.1) < 1.5 * MM_PER_PX),
+            .any(|p| libm::hypot(p.x - junction.0, p.y - junction.1) < 1.5 * MM_PER_PX),
         "{common:?}"
     );
 }
@@ -268,7 +268,7 @@ fn eight_colours_2000() -> common::Picture {
                 WHITE
             };
             for &(cx, cy, r, k) in &shapes {
-                if (px - cx).powi(2) + (py - cy).powi(2) <= r * r {
+                if common::sq(px - cx) + common::sq(py - cy) <= r * r {
                     c = colours[k];
                 }
             }

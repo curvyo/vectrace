@@ -12,7 +12,7 @@ pub fn to_segment(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
     } else {
         (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / len).clamp(0.0, 1.0)
     };
-    ((p.0 - a.0 - t * dx).powi(2) + (p.1 - a.1 - t * dy).powi(2)).sqrt()
+    (crate::common::sq(p.0 - a.0 - t * dx) + crate::common::sq(p.1 - a.1 - t * dy)).sqrt()
 }
 
 /// The metrics of one trace against its thresholded picture (`research.md` section 5).

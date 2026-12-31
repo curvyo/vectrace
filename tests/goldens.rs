@@ -79,7 +79,7 @@ fn star(cx: f64, cy: f64, outer: f64, inner: f64) -> Vec<(f64, f64)> {
         .map(|i| {
             let r = if i % 2 == 0 { outer } else { inner };
             let a = std::f64::consts::PI * f64::from(i) / 5.0 - std::f64::consts::FRAC_PI_2;
-            (cx + r * a.cos(), cy + r * a.sin())
+            (cx + r * libm::cos(a), cy + r * libm::sin(a))
         })
         .collect()
 }
@@ -103,10 +103,10 @@ fn make_pictures() -> Vec<(&'static str, Picture, bool)> {
         (50.0..150.0).contains(&x) && (25.0..75.0).contains(&y)
     });
     let disc = render(500, 500, 16, |x, y| {
-        (x - 250.0).powi(2) + (y - 250.0).powi(2) <= 100.0 * 100.0
+        common::sq(x - 250.0) + common::sq(y - 250.0) <= 100.0 * 100.0
     });
     let ring = render(240, 240, 4, |x, y| {
-        let d = ((x - 120.0).powi(2) + (y - 120.0).powi(2)).sqrt();
+        let d = (common::sq(x - 120.0) + common::sq(y - 120.0)).sqrt();
         (60.0..=100.0).contains(&d) || d <= 25.0
     });
     let specks = render(120, 80, 1, |x, y| {

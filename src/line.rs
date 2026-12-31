@@ -328,7 +328,10 @@ mod tests {
         let mut q: Vec<Point> = (0..=40).map(|x| Point::new(f64::from(x), 0.0)).collect();
         for k in 1..16 {
             let a = f64::from(k) / 16.0 * std::f64::consts::FRAC_PI_2;
-            q.push(Point::new(40.0 + 10.0 * a.sin(), 10.0 - 10.0 * a.cos()));
+            q.push(Point::new(
+                40.0 + 10.0 * libm::sin(a),
+                10.0 - 10.0 * libm::cos(a),
+            ));
         }
         q.extend((0..=40).map(|y| Point::new(50.0, 10.0 + f64::from(y))));
         let pins = Pins {

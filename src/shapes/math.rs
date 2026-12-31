@@ -72,13 +72,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn atan2_agrees_with_std_everywhere() {
+    fn atan2_agrees_with_libm_everywhere() {
         for i in 0..720 {
             let a = f64::from(i) * PI / 360.0 - PI + 1e-3;
             for r in [1e-6, 0.5, 3.0, 1e6] {
-                let (y, x) = (r * a.sin(), r * a.cos());
+                let (y, x) = (r * libm::sin(a), r * libm::cos(a));
                 let ours = atan2(y, x);
-                assert!((ours - y.atan2(x)).abs() < 1e-14, "{a}: {ours}");
+                assert!((ours - libm::atan2(y, x)).abs() < 1e-14, "{a}: {ours}");
             }
         }
         assert_eq!(atan2(0.0, 0.0), 0.0);
@@ -87,12 +87,12 @@ mod tests {
     }
 
     #[test]
-    fn sin_cos_agrees_with_std_for_some_turns() {
+    fn sin_cos_agrees_with_libm_for_some_turns() {
         for i in -2000..2000 {
             let a = f64::from(i) * 0.01;
             let (s, c) = sin_cos(a);
-            assert!((s - a.sin()).abs() < 1e-14, "{a}");
-            assert!((c - a.cos()).abs() < 1e-14, "{a}");
+            assert!((s - libm::sin(a)).abs() < 1e-14, "{a}");
+            assert!((c - libm::cos(a)).abs() < 1e-14, "{a}");
         }
     }
 }

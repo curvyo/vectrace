@@ -19,7 +19,7 @@ fn dot(a: [f32; 2], b: [f32; 2]) -> f32 {
 }
 
 fn joins(a: &RotatedBox, b: &RotatedBox) -> bool {
-    if dot(a.u, b.v()).abs() > SAME_DIRECTION_DEGREES.to_radians().sin() {
+    if dot(a.u, b.v()).abs() > libm::sinf(SAME_DIRECTION_DEGREES * (std::f32::consts::PI / 180.0)) {
         return false;
     }
     let (low, high) = (a.half_v.min(b.half_v), a.half_v.max(b.half_v));

@@ -63,7 +63,7 @@ fn a_16_mpx_trace_stays_within_16_bytes_per_pixel() {
         );
         for y in y0..=y1 {
             for x in x0..=x1 {
-                let d = ((x as f64 + 0.5 - cx).powi(2) + (y as f64 + 0.5 - cy).powi(2)).sqrt();
+                let d = (common::sq(x as f64 + 0.5 - cx) + common::sq(y as f64 + 0.5 - cy)).sqrt();
                 if (d - r).abs() <= 3.0 {
                     levels[y * side as usize + x] = 0;
                 }

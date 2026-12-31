@@ -109,7 +109,10 @@ fn spread(points: &[[f64; 2]], outline: &[[f64; 2]]) -> f64 {
     let n = points.len() as f64;
     (points
         .iter()
-        .map(|&p| distance(p, outline).powi(2))
+        .map(|&p| {
+            let d = distance(p, outline);
+            d * d
+        })
         .sum::<f64>()
         / n)
         .sqrt()
@@ -214,7 +217,13 @@ fn stroke_through(points: &[[f64; 2]], inner: &Primitive) -> Option<Stroke> {
         };
         let stroke = Stroke::of(inner, search(hi, |half| signed_median(half) <= 0.0), join)?;
         let o = stroke.outline(1.0);
-        let spread: f64 = points.iter().map(|&p| distance(p, &o).powi(2)).sum();
+        let spread: f64 = points
+            .iter()
+            .map(|&p| {
+                let d = distance(p, &o);
+                d * d
+            })
+            .sum();
         if best.as_ref().is_none_or(|(s, _)| spread < *s) {
             best = Some((spread, stroke));
         }

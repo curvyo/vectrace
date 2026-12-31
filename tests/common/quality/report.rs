@@ -187,7 +187,7 @@ fn geo_mean(values: &[f64]) -> f64 {
     if positive.is_empty() {
         return 0.0;
     }
-    (positive.iter().map(|v| v.ln()).sum::<f64>() / positive.len() as f64).exp()
+    libm::exp(positive.iter().map(|v| libm::log(*v)).sum::<f64>() / positive.len() as f64)
 }
 
 fn get(row: &Value, name: &str) -> Option<f64> {

@@ -142,7 +142,7 @@ pub fn text_umlauts() -> Built {
             near((x, y), strokes, r)
                 || dots
                     .iter()
-                    .any(|&(dx, dy)| (x - dx).hypot(y - dy) <= 0.55 * unit)
+                    .any(|&(dx, dy)| libm::hypot(x - dx, y - dy) <= 0.55 * unit)
         })
     });
     Built {

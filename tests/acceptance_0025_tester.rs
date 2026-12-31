@@ -137,7 +137,7 @@ fn dist_to_segment(p: Point, a: Point, b: Point) -> f64 {
     } else {
         (((p.x - a.x) * dx + (p.y - a.y) * dy) / len2).clamp(0.0, 1.0)
     };
-    ((p.x - (a.x + t * dx)).powi(2) + (p.y - (a.y + t * dy)).powi(2)).sqrt()
+    (sq(p.x - (a.x + t * dx)) + sq(p.y - (a.y + t * dy))).sqrt()
 }
 
 // ---------------------------------------------------------------- criterion 6
@@ -449,7 +449,7 @@ fn line_art(side: u32) -> Pic {
     let s = f64::from(side) / 2000.0;
     grey(side, side, |x, y| {
         let (fx, fy) = (f64::from(x) / s, f64::from(y) / s);
-        let v = (fx * 0.021).sin() + (fy * 0.017).cos() + ((fx + fy) * 0.009).sin() * 1.3;
+        let v = libm::sin(fx * 0.021) + libm::cos(fy * 0.017) + libm::sin((fx + fy) * 0.009) * 1.3;
         let d = (v * 4.0 - (v * 4.0).round()).abs(); // distance to nearest contour level
         let g = (d / 0.12).clamp(0.0, 1.0);
         (g * 255.0) as u8
@@ -542,7 +542,7 @@ fn c19_closed_oriented_and_no_outline_below_specks() {
         seed >> 8
     };
     let mut pic = aa(300, 300, |x, y| {
-        let r = ((x - 150.0).powi(2) + (y - 150.0).powi(2)).sqrt();
+        let r = (sq(x - 150.0) + sq(y - 150.0)).sqrt();
         (80.0..120.0).contains(&r) || r < 20.0
     });
     for _ in 0..400 {
@@ -639,7 +639,7 @@ fn c20_rectangle_one_outline_at_most_8_nodes_corners_sharp() {
 
 fn disc_deviation(smooth: u8) -> (usize, usize, f64, f64) {
     let pic = aa(500, 500, |x, y| {
-        ((x - 250.0).powi(2) + (y - 250.0).powi(2)).sqrt() <= 100.0
+        (sq(x - 250.0) + sq(y - 250.0)).sqrt() <= 100.0
     });
     let r = run(
         &pic,
@@ -649,7 +649,7 @@ fn disc_deviation(smooth: u8) -> (usize, usize, f64, f64) {
     let pts = flat_points(&r.outlines[0], 0.01);
     let devs: Vec<f64> = pts
         .iter()
-        .map(|p| (((p.x - 250.0).powi(2) + (p.y - 250.0).powi(2)).sqrt() - 100.0).abs())
+        .map(|p| ((sq(p.x - 250.0) + sq(p.y - 250.0)).sqrt() - 100.0).abs())
         .collect();
     let max = devs.iter().copied().fold(0.0, f64::max);
     let mean = devs.iter().sum::<f64>() / devs.len() as f64;
@@ -660,7 +660,7 @@ fn disc_deviation(smooth: u8) -> (usize, usize, f64, f64) {
 fn c21_disc_defaults_nodes_and_deviation() {
     // Identity map: units are pixels, so the deviations are pixel distances; specks in px^2.
     let pic = aa(500, 500, |x, y| {
-        ((x - 250.0).powi(2) + (y - 250.0).powi(2)).sqrt() <= 100.0
+        (sq(x - 250.0) + sq(y - 250.0)).sqrt() <= 100.0
     });
     let r = run(&pic, px_map(), &defaults());
     assert_eq!(r.outlines.len(), 1);
@@ -670,7 +670,7 @@ fn c21_disc_defaults_nodes_and_deviation() {
         .iter()
         .map(|p| {
             let (x, y) = (p.x / MM_PER_PX, p.y / MM_PER_PX);
-            (((x - 250.0).powi(2) + (y - 250.0).powi(2)).sqrt() - 100.0).abs()
+            ((sq(x - 250.0) + sq(y - 250.0)).sqrt() - 100.0).abs()
         })
         .collect();
     let max = devs.iter().copied().fold(0.0, f64::max);
@@ -689,7 +689,7 @@ fn c21_disc_defaults_nodes_and_deviation() {
 
 fn ring_with_dot() -> Pic {
     aa(300, 300, |x, y| {
-        let r = ((x - 150.0).powi(2) + (y - 150.0).powi(2)).sqrt();
+        let r = (sq(x - 150.0) + sq(y - 150.0)).sqrt();
         (90.0..130.0).contains(&r) || r < 40.0
     })
 }
@@ -732,13 +732,13 @@ fn quality_set() -> Vec<(&'static str, Pic)> {
         ((20.0..30.0).contains(&x) && (20.0..100.0).contains(&y))
             || ((30.0..60.0).contains(&x) && (20.0..30.0).contains(&y))
             || ({
-                let r = ((x - 100.0).powi(2) + (y - 60.0).powi(2)).sqrt();
+                let r = (sq(x - 100.0) + sq(y - 60.0)).sqrt();
                 (25.0..40.0).contains(&r)
             })
             || ((x - 150.0 - (y - 20.0) * 0.5).abs() < 5.0 && (20.0..100.0).contains(&y))
     });
     let blobs = aa(300, 300, |x, y| {
-        let v = (x * 0.05).sin() + (y * 0.04).cos() + ((x + y) * 0.03).sin();
+        let v = libm::sin(x * 0.05) + libm::cos(y * 0.04) + libm::sin((x + y) * 0.03);
         v > 0.4
     });
     vec![
@@ -751,7 +751,7 @@ fn quality_set() -> Vec<(&'static str, Pic)> {
         (
             "disc",
             aa(500, 500, |x, y| {
-                ((x - 250.0).powi(2) + (y - 250.0).powi(2)).sqrt() <= 100.0
+                (sq(x - 250.0) + sq(y - 250.0)).sqrt() <= 100.0
             }),
         ),
         ("ring", ring_with_dot()),
@@ -816,8 +816,8 @@ fn c23_nodes_fall_monotonically_with_tolerance() {
 fn c23_raising_threshold_never_loses_filled_area() {
     // soft-edged shapes so that the threshold matters
     let soft = grey(200, 200, |x, y| {
-        let r = ((f64::from(x) - 100.0).powi(2) + (f64::from(y) - 100.0).powi(2)).sqrt();
-        let hole = ((f64::from(x) - 100.0).powi(2) + (f64::from(y) - 60.0).powi(2)).sqrt();
+        let r = (sq(f64::from(x) - 100.0) + sq(f64::from(y) - 100.0)).sqrt();
+        let hole = (sq(f64::from(x) - 100.0) + sq(f64::from(y) - 60.0)).sqrt();
         let v = (r * 2.0).min(255.0);
         let v = if hole < 15.0 {
             255.0 - (15.0 - hole) * 8.0
@@ -846,7 +846,7 @@ fn c23_raising_threshold_never_loses_filled_area() {
 
 #[test]
 fn c24_transparent_pixels_are_white_whatever_their_rgb() {
-    let disc = |x: f64, y: f64| ((x - 40.0).powi(2) + (y - 40.0).powi(2)).sqrt() <= 20.0;
+    let disc = |x: f64, y: f64| (sq(x - 40.0) + sq(y - 40.0)).sqrt() <= 20.0;
     for hidden_rgb in [[0_u8, 0, 0], [255, 255, 255], [255, 0, 0]] {
         let mut rgba = Vec::new();
         for y in 0..80 {
@@ -1053,4 +1053,9 @@ fn print_auto_thresholds_of_the_quality_set() {
             auto_threshold(pic.raster())
         );
     }
+}
+
+/// `x * x` without `powi`, which calls the platform's maths (ADR vtqk of the Curvyo repository).
+fn sq(x: f64) -> f64 {
+    x * x
 }

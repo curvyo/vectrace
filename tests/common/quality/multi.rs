@@ -100,7 +100,7 @@ impl MultiScene {
 }
 
 fn disc(cx: f64, cy: f64, r: f64) -> Inside {
-    Arc::new(move |x, y| (x - cx).powi(2) + (y - cy).powi(2) <= r * r)
+    Arc::new(move |x, y| crate::common::sq(x - cx) + crate::common::sq(y - cy) <= r * r)
 }
 
 fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> Inside {
@@ -109,7 +109,7 @@ fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> Inside {
 
 fn ring(cx: f64, cy: f64, outer: f64, inner: f64) -> Inside {
     Arc::new(move |x, y| {
-        let d = (x - cx).powi(2) + (y - cy).powi(2);
+        let d = crate::common::sq(x - cx) + crate::common::sq(y - cy);
         d <= outer * outer && d > inner * inner
     })
 }
@@ -122,7 +122,7 @@ fn sector(cx: f64, cy: f64, r: f64, from: f64, to: f64) -> Inside {
         if dx * dx + dy * dy > r * r {
             return false;
         }
-        let mut a = dy.atan2(dx);
+        let mut a = libm::atan2(dy, dx);
         if a < 0.0 {
             a += std::f64::consts::TAU;
         }

@@ -116,11 +116,11 @@ fn flat_logo(size: u32, colours: [Colour; 3], noise: i32, seed: u32) -> Pic {
     let s = f64::from(size);
     render(size, size, noise, seed, &move |x, y| {
         let (u, v) = (x / s, y / s);
-        let col = if (u - 0.3).hypot(v - 0.35) < 0.2 {
+        let col = if libm::hypot(u - 0.3, v - 0.35) < 0.2 {
             colours[0]
         } else if (0.55..0.9).contains(&u) && (0.15..0.5).contains(&v) {
             colours[1]
-        } else if ((u - 0.5).hypot(v - 0.75) - 0.15).abs() < 0.05 {
+        } else if (libm::hypot(u - 0.5, v - 0.75) - 0.15).abs() < 0.05 {
             colours[2]
         } else {
             WHITE
@@ -136,7 +136,7 @@ fn line_art(size: u32, width: f64, paper: Colour, fall: f64, noise: i32, seed: u
     render(size, size, noise, seed, &move |x, y| {
         let mut on = false;
         for k in 1..6 {
-            let yy = s * (0.15 * f64::from(k)) + s * 0.05 * (x / s * 9.0 + f64::from(k)).sin();
+            let yy = s * (0.15 * f64::from(k)) + s * 0.05 * libm::sin(x / s * 9.0 + f64::from(k));
             if (y - yy).abs() < width / 2.0 {
                 on = true;
             }
@@ -242,7 +242,7 @@ fn c31_transparency_is_measured_and_the_proposal_keeps_a_light_shape_on_a_clear_
     let disc = std::f64::consts::PI * 70.0 * 70.0;
     // Light grey shape on a clear background whose hidden colour is black.
     let pic = render(240, 240, 0, 5, &|x, y| {
-        if (x - 120.0).hypot(y - 120.0) < 70.0 {
+        if libm::hypot(x - 120.0, y - 120.0) < 70.0 {
             (c([235, 235, 235]), 1.0)
         } else {
             (c([0, 0, 0]), 0.0)
@@ -283,7 +283,7 @@ fn c31_a_dark_shape_on_a_clear_background_is_traced_whatever_the_hidden_colour()
     let disc = std::f64::consts::PI * 70.0 * 70.0;
     for hidden in [[255, 255, 255], [0, 0, 0]] {
         let pic = render(240, 240, 0, 5, &|x, y| {
-            if (x - 120.0).hypot(y - 120.0) < 70.0 {
+            if libm::hypot(x - 120.0, y - 120.0) < 70.0 {
                 (c(BLACK), 1.0)
             } else {
                 (c(hidden), 0.0)
@@ -349,7 +349,7 @@ fn c31_a_clean_white_digital_drawing_is_digital() {
 #[test]
 fn c31_pale_shapes_on_white_are_kept_and_say_so() {
     let pic = render(300, 300, 0, 21, &|x, y| {
-        if (x - 100.0).hypot(y - 100.0) < 60.0 {
+        if libm::hypot(x - 100.0, y - 100.0) < 60.0 {
             (c([0xFF, 0xF2, 0xA8]), 1.0)
         } else if (170.0..270.0).contains(&x) && (150.0..250.0).contains(&y) {
             (c([0xD9, 0xD9, 0xD9]), 1.0)

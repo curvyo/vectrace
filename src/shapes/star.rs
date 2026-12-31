@@ -349,7 +349,7 @@ mod tests {
                 outer
             };
             let t = turn + TAU * f64::from(j) / f64::from(m);
-            let q = (50.0 + r * t.cos(), 60.0 + r * t.sin());
+            let q = (50.0 + r * libm::cos(t), 60.0 + r * libm::sin(t));
             if j == 0 {
                 p.move_to(q);
             } else {

@@ -458,7 +458,7 @@ mod tests {
     fn the_corner_cosine_is_the_cosine_of_the_corner_angle() {
         for corners in 0..=100_u8 {
             let degrees = (200.0 - 2.0 * f64::from(corners)).clamp(10.0, 180.0);
-            let exact = degrees.to_radians().cos();
+            let exact = libm::cos(degrees * (std::f64::consts::PI / 180.0));
             assert!((corner_cos(corners) - exact).abs() < 1e-14, "{corners}");
         }
         assert!((corner_cos(70) - 0.5).abs() < 1e-15);

@@ -25,6 +25,8 @@ const UNCLIP_RATIO: f32 = 1.5;
 const MIN_ELONGATION: f32 = 1.5;
 /// Directions within this many degrees of the horizontal are taken as horizontal.
 const LEVEL_DEGREES: f32 = 1.0;
+/// `f32::to_degrees` multiplies by this literal; it is spelled out so no platform maths is called.
+const DEGREES_PER_RADIAN: f32 = 57.295_78;
 /// `ImageNet` mean and deviation, in the detector's channel order.
 const MEAN: [f32; 3] = [0.485, 0.456, 0.406];
 const DEVIATION: [f32; 3] = [0.229, 0.224, 0.225];
@@ -184,12 +186,12 @@ fn principal_box(pixels: &[usize], width: usize, sx: f32, sy: f32) -> Option<Rot
         xy += dx * dy;
     }
     // The principal axis of the covariance, and its spread against the other.
-    let angle = 0.5 * (2.0 * xy).atan2(xx - yy);
-    let (cos, sin) = (angle.cos(), angle.sin());
+    let angle = 0.5 * libm::atan2f(2.0 * xy, xx - yy);
+    let (cos, sin) = (libm::cosf(angle), libm::sinf(angle));
     let along = xx * cos * cos + 2.0 * xy * cos * sin + yy * sin * sin;
     let across = xx * sin * sin - 2.0 * xy * cos * sin + yy * cos * cos;
     let elongated = along > MIN_ELONGATION * MIN_ELONGATION * across.max(0.0);
-    let level = angle.abs().to_degrees() < LEVEL_DEGREES;
+    let level = angle.abs() * DEGREES_PER_RADIAN < LEVEL_DEGREES;
     let mut u = if elongated && !level {
         [cos, sin]
     } else {

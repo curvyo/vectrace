@@ -206,7 +206,7 @@ mod tests {
 
     /// The corners of a square rotated by `degrees` about (50, 50) with half side 30.
     fn rotated_square(degrees: f64) -> (Vec<Corner>, Vec<Point>) {
-        let (s, c) = degrees.to_radians().sin_cos();
+        let (s, c) = libm::sincos(degrees * (std::f64::consts::PI / 180.0));
         let truth: Vec<Point> = [(-30.0, -30.0), (30.0, -30.0), (30.0, 30.0), (-30.0, 30.0)]
             .iter()
             .map(|&(x, y)| Point::new(50.0 + c * x - s * y, 50.0 + s * x + c * y))
@@ -236,12 +236,12 @@ mod tests {
     #[test]
     fn a_circle_and_a_rounded_rectangle_have_no_corners() {
         let circle = chain_of(200, 200, |x, y| {
-            (x - 100.0).powi(2) + (y - 100.0).powi(2) < 3600.0
+            (x - 100.0) * (x - 100.0) + (y - 100.0) * (y - 100.0) < 3600.0
         });
         assert_eq!(corners(&circle, 0.5, 1), []);
         let rounded = chain_of(300, 200, |x, y| {
             let (dx, dy) = ((x - 150.0).abs() - 100.0, (y - 100.0).abs() - 55.0);
-            dx.max(0.0).powi(2) + dy.max(0.0).powi(2) < 100.0 && dx < 10.0 && dy < 10.0
+            dx.max(0.0) * dx.max(0.0) + dy.max(0.0) * dy.max(0.0) < 100.0 && dx < 10.0 && dy < 10.0
         });
         assert_eq!(corners(&rounded, 0.5, 1), []);
     }

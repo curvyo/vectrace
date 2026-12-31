@@ -109,7 +109,7 @@ fn flat(path: &BezPath, tol: f64) -> Vec<Point> {
 fn line_art(side: u32) -> Pic {
     grey(side, side, |x, y| {
         let (fx, fy) = (f64::from(x), f64::from(y));
-        let v = (fx * 0.021).sin() + (fy * 0.017).cos() + ((fx + fy) * 0.009).sin() * 1.3;
+        let v = libm::sin(fx * 0.021) + libm::cos(fy * 0.017) + libm::sin((fx + fy) * 0.009) * 1.3;
         let d = (v * 4.0 - (v * 4.0).round()).abs();
         ((d / 0.12).clamp(0.0, 1.0) * 255.0) as u8
     })
@@ -117,14 +117,14 @@ fn line_art(side: u32) -> Pic {
 
 fn blobs() -> Pic {
     aa(300, 300, |x, y| {
-        let v = (x * 0.05).sin() + (y * 0.04).cos() + ((x + y) * 0.03).sin();
+        let v = libm::sin(x * 0.05) + libm::cos(y * 0.04) + libm::sin((x + y) * 0.03);
         v > 0.4
     })
 }
 
 fn ring_dot() -> Pic {
     aa(300, 300, |x, y| {
-        let r = ((x - 150.0).powi(2) + (y - 150.0).powi(2)).sqrt();
+        let r = (common::sq(x - 150.0) + common::sq(y - 150.0)).sqrt();
         (90.0..130.0).contains(&r) || r < 40.0
     })
 }
@@ -132,7 +132,7 @@ fn ring_dot() -> Pic {
 fn text_like() -> Pic {
     aa(450, 150, |x, y| {
         let letter = |cx: f64| {
-            let r = ((x - cx).powi(2) + (y - 75.0).powi(2)).sqrt();
+            let r = (common::sq(x - cx) + common::sq(y - 75.0)).sqrt();
             (28.0..44.0).contains(&r) || ((x - cx - 60.0).abs() < 6.0 && (30.0..120.0).contains(&y))
         };
         letter(60.0) || letter(190.0) || ((x - 330.0).abs() < 8.0 && (25.0..125.0).contains(&y))
@@ -284,7 +284,7 @@ fn noisy_logo(bg: u8, amplitude: i32) -> Pic {
         f64::from(seed >> 8) / f64::from(1_u32 << 24)
     };
     let clean = aa(160, 160, |x, y| {
-        ((x - 80.0).powi(2) + (y - 80.0).powi(2)).sqrt() <= 50.0
+        (common::sq(x - 80.0) + common::sq(y - 80.0)).sqrt() <= 50.0
     });
     let mut pic = clean;
     for px in pic.rgba.chunks_mut(4) {
@@ -309,7 +309,7 @@ fn c42_denoise_low_keeps_ringing_out_and_the_logo_within_one_pixel() {
     assert_eq!(r.outlines.len(), 1, "one outline, none outside the logo");
     let worst = flat(&r.outlines[0], 0.01)
         .iter()
-        .map(|q| (((q.x - 80.0).powi(2) + (q.y - 80.0).powi(2)).sqrt() - 50.0).abs())
+        .map(|q| ((common::sq(q.x - 80.0) + common::sq(q.y - 80.0)).sqrt() - 50.0).abs())
         .fold(0.0, f64::max);
     assert!(worst <= 1.0, "max deviation {worst:.3} px");
 }
@@ -348,7 +348,7 @@ fn dist_to_polyline(p: Point, pts: &[Point]) -> f64 {
         } else {
             (((p.x - a.x) * dx + (p.y - a.y) * dy) / len2).clamp(0.0, 1.0)
         };
-        best = best.min(((p.x - a.x - t * dx).powi(2) + (p.y - a.y - t * dy).powi(2)).sqrt());
+        best = best.min((common::sq(p.x - a.x - t * dx) + common::sq(p.y - a.y - t * dy)).sqrt());
     }
     best
 }
@@ -398,7 +398,7 @@ fn c42_upscale_auto_is_not_worse_than_off_against_the_true_shape() {
     let sdf = move |x: f64, y: f64| {
         let mut best = f64::MAX;
         for (cx, cy, r) in discs {
-            best = best.min(((x - cx).powi(2) + (y - cy).powi(2)).sqrt() - r);
+            best = best.min((common::sq(x - cx) + common::sq(y - cy)).sqrt() - r);
         }
         for (x0, y0, x1, y1) in boxes {
             let (dx, dy) = ((x0 - x).max(x - x1).max(0.0), (y0 - y).max(y - y1).max(0.0));
@@ -417,7 +417,7 @@ fn c42_upscale_auto_is_not_worse_than_off_against_the_true_shape() {
         let n = (2.0 * std::f64::consts::PI * r / 0.1).ceil() as usize;
         for i in 0..n {
             let a = std::f64::consts::TAU * i as f64 / n as f64;
-            boundary.push(Point::new(cx + r * a.cos(), cy + r * a.sin()));
+            boundary.push(Point::new(cx + r * libm::cos(a), cy + r * libm::sin(a)));
         }
     }
     for (x0, y0, x1, y1) in boxes {
@@ -533,7 +533,7 @@ fn c44_invert_is_the_exact_complement_of_the_mask() {
 #[test]
 fn c44_a_black_logo_inverted_is_the_page_shape_with_the_logo_as_a_hole() {
     let pic = aa(200, 200, |x, y| {
-        ((x - 100.0).powi(2) + (y - 100.0).powi(2)).sqrt() <= 50.0
+        (common::sq(x - 100.0) + common::sq(y - 100.0)).sqrt() <= 50.0
     });
     let r = run(
         &pic,
@@ -567,7 +567,7 @@ fn c44_ignore_background_drops_the_regions_touching_the_border() {
     // A black frame on the border, a ring inside the frame's hole, a dot inside the ring.
     let pic = aa(300, 300, |x, y| {
         let frame = !(10.0..290.0).contains(&x) || !(10.0..290.0).contains(&y);
-        let r = ((x - 150.0).powi(2) + (y - 150.0).powi(2)).sqrt();
+        let r = (common::sq(x - 150.0) + common::sq(y - 150.0)).sqrt();
         frame || (60.0..90.0).contains(&r) || r < 20.0
     });
     let off = run(
@@ -614,7 +614,7 @@ fn c44_ignore_background_drops_the_regions_touching_the_border() {
         "page inside the frame (outer, ring hole) and the gap (outer, dot hole)"
     );
     let open = aa(300, 300, |x, y| {
-        let r = ((x - 150.0).powi(2) + (y - 150.0).powi(2)).sqrt();
+        let r = (common::sq(x - 150.0) + common::sq(y - 150.0)).sqrt();
         (60.0..90.0).contains(&r) || r < 20.0
     });
     let kept = run(
@@ -652,7 +652,7 @@ fn density_of(pic: &Pic, key: &str) -> f64 {
 /// allowed up to the per-image cap of criterion 9a (the larger of +25 % and +3 nodes per 100 mm).
 #[test]
 fn c64_node_ordering_engraving_logo_silhouette() {
-    let geo = |v: &[f64]| (v.iter().map(|x| x.ln()).sum::<f64>() / v.len() as f64).exp();
+    let geo = |v: &[f64]| libm::exp(v.iter().map(|x| libm::log(*x)).sum::<f64>() / v.len() as f64);
     let (mut es, mut ls, mut ss) = (Vec::new(), Vec::new(), Vec::new());
     let within_cap = |lower_order: f64, higher_order: f64| {
         lower_order <= (higher_order * 1.25).max(higher_order + 3.0)
@@ -754,7 +754,8 @@ fn c63_densities() -> Vec<(String, f64, f64)> {
 fn c63_silhouette_geometric_mean_at_most_0_8_of_logo_on_the_0089_reference_set() {
     let rows = c63_densities();
     assert!(!rows.is_empty(), "the set has images with outlines");
-    let geo = (rows.iter().map(|(_, l, s)| (s / l).ln()).sum::<f64>() / rows.len() as f64).exp();
+    let geo =
+        libm::exp(rows.iter().map(|(_, l, s)| libm::log(s / l)).sum::<f64>() / rows.len() as f64);
     println!(
         "c63 geometric mean ratio {geo:.3} over {} images",
         rows.len()
@@ -909,7 +910,7 @@ fn c62_engraving_has_at_most_4x_the_node_density_of_logo_and_2_5x_as_geometric_m
                 .all(|o| matches!(o.elements().last(), Some(PathEl::ClosePath)))
         );
     }
-    let geo = (ratios.iter().map(|r| r.ln()).sum::<f64>() / ratios.len() as f64).exp();
+    let geo = libm::exp(ratios.iter().map(|r| libm::log(*r)).sum::<f64>() / ratios.len() as f64);
     println!("c62 geometric mean {geo:.2}x");
     assert!(misses.is_empty(), "above 4x: {misses:?}");
     assert!(geo <= 2.5, "geometric mean {geo:.2}x");

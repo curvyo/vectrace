@@ -49,8 +49,8 @@ fn ring(size: u32, (cx, cy): (f64, f64), (rx, ry): (f64, f64), width: f64) -> Ve
                     let py = f64::from(y) + (f64::from(sy) + 0.5) / 4.0 - cy;
                     // The ring between the offsets of the ellipse, measured along the normal
                     // by the gradient of the implicit function.
-                    let f = (px / rx).powi(2) + (py / ry).powi(2);
-                    let grad = 2.0 * ((px / (rx * rx)).powi(2) + (py / (ry * ry)).powi(2)).sqrt();
+                    let f = sq(px / rx) + sq(py / ry);
+                    let grad = 2.0 * (sq(px / (rx * rx)) + sq(py / (ry * ry))).sqrt();
                     if (f - 1.0).abs() / grad <= width / 2.0 {
                         hit += 1;
                     }
@@ -146,4 +146,9 @@ fn forms2_has_the_thin_vertical_ellipse_as_a_stroked_ellipse() {
     assert!((centre.x - 26.6).abs() < 0.1 && (centre.y - 141.4).abs() < 0.1);
     assert!((long - 20.8).abs() < 0.1 && (short - 6.7).abs() < 0.1);
     assert!((thin[0].width.as_mm() - 0.97).abs() < 0.05);
+}
+
+/// `x * x` without `powi`, which calls the platform's maths (ADR vtqk of the Curvyo repository).
+fn sq(x: f64) -> f64 {
+    x * x
 }

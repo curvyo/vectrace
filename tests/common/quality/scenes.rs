@@ -36,7 +36,7 @@ pub fn star(c: Point, outer: f64, inner: f64, points: usize) -> Vec<Point> {
         .map(|i| {
             let r = if i % 2 == 0 { outer } else { inner };
             let a = std::f64::consts::PI * i as f64 / points as f64 - std::f64::consts::FRAC_PI_2;
-            p(c.x + r * a.cos(), c.y + r * a.sin())
+            p(c.x + r * libm::cos(a), c.y + r * libm::sin(a))
         })
         .collect()
 }
@@ -269,7 +269,7 @@ pub fn logo_transparent() -> Built {
 
 /// A bar of `length` and `width` from `start` at `degrees`, with its corners and long sides.
 pub fn bar(start: Point, length: f64, width: f64, degrees: f64) -> (Vec<Point>, Vec<Edge>) {
-    let (s, c) = degrees.to_radians().sin_cos();
+    let (s, c) = libm::sincos(degrees * (std::f64::consts::PI / 180.0));
     let centre = p(start.x + c * length / 2.0, start.y + s * length / 2.0);
     let corners = rotated_rect(centre, length, width, degrees);
     let edges = vec![
@@ -420,9 +420,9 @@ pub fn line_strokes_open() -> Built {
     // Nearly closed rings: gaps of 1 px and 3 px stay open.
     for &(c, gap) in &[(p(100.0, 290.0), 1.0_f64), (p(280.0, 290.0), 3.0)] {
         let r = 50.0_f64;
-        let half = (gap / 2.0 / (r + 2.0)).to_degrees();
+        let half = (gap / 2.0 / (r + 2.0)) * (180.0_f64 / std::f64::consts::PI);
         // The gap on the right; the band's ends are radial, so the gap is narrowest outside.
-        let half = half.max((gap / 2.0 / (r - 2.0)).to_degrees());
+        let half = half.max((gap / 2.0 / (r - 2.0)) * (180.0_f64 / std::f64::consts::PI));
         paths.push(arc_band(c, r, 4.0, half, 360.0 - half));
         edges.push(smooth(arc_points(c, r + 2.0, 20.0, 340.0, 120, false), 4.0));
     }

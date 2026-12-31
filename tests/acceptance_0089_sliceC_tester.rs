@@ -86,7 +86,7 @@ fn coverage(x: u32, y: u32, inside: &impl Fn(f64, f64) -> bool) -> f64 {
 }
 
 fn disc(cx: f64, cy: f64, r: f64) -> impl Fn(f64, f64) -> bool {
-    move |x, y| (x - cx).hypot(y - cy) < r
+    move |x, y| libm::hypot(x - cx, y - cy) < r
 }
 
 fn trace_with(p: &Pic, params: &TraceParams) -> TraceResult {
@@ -144,7 +144,7 @@ fn max_radial_error(r: &TraceResult, cx: f64, cy: f64, radius: f64) -> f64 {
     r.outlines
         .iter()
         .flat_map(flat_px)
-        .map(|p| ((p.x - cx).hypot(p.y - cy) - radius).abs())
+        .map(|p| (libm::hypot(p.x - cx, p.y - cy) - radius).abs())
         .fold(0.0, f64::max)
 }
 
@@ -310,7 +310,7 @@ fn logo(noise: u8) -> (Pic, f64) {
 
 fn dist_unit_cube(a: Rgb8, b: [u8; 3]) -> f64 {
     let d = |p: u8, q: u8| (f64::from(p) - f64::from(q)) / 255.0;
-    (d(a.r, b[0]).powi(2) + d(a.g, b[1]).powi(2) + d(a.b, b[2]).powi(2)).sqrt()
+    (sq(d(a.r, b[0])) + sq(d(a.g, b[1])) + sq(d(a.b, b[2]))).sqrt()
 }
 
 #[test]
@@ -605,7 +605,7 @@ fn max_truth_to_outline(r: &TraceResult, cx: f64, cy: f64, radius: f64) -> f64 {
     (0..720)
         .map(|k| {
             let a = f64::from(k) * std::f64::consts::TAU / 720.0;
-            let t = Point::new(cx + radius * a.cos(), cy + radius * a.sin());
+            let t = Point::new(cx + radius * libm::cos(a), cy + radius * libm::sin(a));
             segs.iter()
                 .map(|&(p, q)| {
                     let (dx, dy) = (q.x - p.x, q.y - p.y);
@@ -615,7 +615,7 @@ fn max_truth_to_outline(r: &TraceResult, cx: f64, cy: f64, radius: f64) -> f64 {
                     } else {
                         (((t.x - p.x) * dx + (t.y - p.y) * dy) / len2).clamp(0.0, 1.0)
                     };
-                    (t.x - (p.x + u * dx)).hypot(t.y - (p.y + u * dy))
+                    libm::hypot(t.x - (p.x + u * dx), t.y - (p.y + u * dy))
                 })
                 .fold(f64::MAX, f64::min)
         })
@@ -803,4 +803,9 @@ fn c20_selection_on_2000_square_costs_at_most_0_5_s_cpu_and_the_trace_stays_unde
         println!("c20   trace {whole:.2} s CPU (Brightness on the same picture {whole_b:.2} s)");
         assert!(whole < 4.0);
     }
+}
+
+/// `x * x` without `powi`, which calls the platform's maths (ADR vtqk of the Curvyo repository).
+fn sq(x: f64) -> f64 {
+    x * x
 }

@@ -107,7 +107,7 @@ fn to_rect_border(p: kurbo::Point, r: kurbo::Rect) -> f64 {
         (true, true) => dx.min(dy),
         (true, false) => dy,
         (false, true) => dx,
-        (false, false) => dx.hypot(dy),
+        (false, false) => libm::hypot(dx, dy),
     }
 }
 
@@ -127,7 +127,7 @@ fn denoise_low_removes_ringing_and_noise() {
             let edge = to_rect_border(kurbo::Point::new(x, y), truth);
             // Ringing: a decaying ripple of 20 grey levels beside the edges, plus noise.
             let ripple = if edge < 6.0 {
-                20.0 * (edge * 2.0).cos() * (1.0 - edge / 6.0)
+                20.0 * libm::cos(edge * 2.0) * (1.0 - edge / 6.0)
             } else {
                 0.0
             };
@@ -267,7 +267,7 @@ fn upscale_keeps_the_frame_offset() {
 #[test]
 fn upscale_keeps_a_rotated_frame_offset() {
     let s = common::MM_PER_PX_96;
-    let (sin, cos) = 30f64.to_radians().sin_cos();
+    let (sin, cos) = libm::sincos(30f64 * (std::f64::consts::PI / 180.0));
     upscale_matches_off_under(PixelMap::new([
         s * cos,
         s * sin,

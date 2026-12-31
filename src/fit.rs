@@ -336,7 +336,7 @@ mod tests {
         (0..=count)
             .map(|k| {
                 let angle = from + (to - from) * f64::from(k) / f64::from(count);
-                Point::new(radius * angle.cos(), radius * angle.sin())
+                Point::new(radius * libm::cos(angle), radius * libm::sin(angle))
             })
             .collect()
     }

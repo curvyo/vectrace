@@ -297,7 +297,10 @@ fn read_once(model: &OcrModel, line: &LineCrop) -> Result<Option<TextLine>, OcrE
         return Ok(None);
     }
     // A step covers `width / steps` input pixels; the line's `text_width` of them span its quad.
-    let length = (line.quad[1][0] - line.quad[0][0]).hypot(line.quad[1][1] - line.quad[0][1]);
+    let length = libm::hypotf(
+        line.quad[1][0] - line.quad[0][0],
+        line.quad[1][1] - line.quad[0][1],
+    );
     let per_step = width as f32 / steps.max(1) as f32;
     let positions = at
         .iter()

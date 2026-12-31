@@ -577,7 +577,9 @@ fn reference_table() {
                 );
             }
         }
-        let geo = (ratios.iter().map(|r| r.ln()).sum::<f64>() / ratios.len().max(1) as f64).exp();
+        let geo = libm::exp(
+            ratios.iter().map(|r| libm::log(*r)).sum::<f64>() / ratios.len().max(1) as f64,
+        );
         println!("silhouette / logo nodes per 100 mm (geo): {geo:.3}");
         if geo > 0.8 {
             accepted.check(

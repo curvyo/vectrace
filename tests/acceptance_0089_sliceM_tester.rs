@@ -66,7 +66,7 @@ fn rgb(c: Colour) -> Rgb8 {
 }
 
 fn dist(a: Colour, b: Colour) -> f64 {
-    let d = |i: usize| (f64::from(a[i]) - f64::from(b[i])).powi(2);
+    let d = |i: usize| common::sq(f64::from(a[i]) - f64::from(b[i]));
     (d(0) + d(1) + d(2)).sqrt() / 255.0
 }
 
@@ -125,7 +125,7 @@ fn rect_scene(left: Colour, top: Colour, bottom: Colour) -> Scene {
 /// The same split inside a disc of radius 60 around (80, 80).
 fn disc_scene() -> Scene {
     Box::new(|x, y| {
-        if (x - 80.0).hypot(y - 80.0) >= 60.0 {
+        if libm::hypot(x - 80.0, y - 80.0) >= 60.0 {
             WHITE
         } else if x < 80.0 {
             RED
@@ -565,7 +565,7 @@ fn c26_pick_colours_palette_is_exactly_the_picked_colours() {
 fn c26_thin_anti_aliased_line_art_keeps_a_palette_for_its_content() {
     // Black rings 1.3 px wide on white: nearly every dark pixel is an anti-aliasing grey.
     let scene: Scene = Box::new(|x, y| {
-        let r = (x - 70.0).hypot(y - 70.0);
+        let r = libm::hypot(x - 70.0, y - 70.0);
         if (r - 50.0).abs() < 0.65 || (r - 30.0).abs() < 0.65 {
             [0, 0, 0]
         } else {
@@ -719,10 +719,10 @@ fn rect_far(x: f64, y: f64) -> bool {
     !(18.5..141.5).contains(&x) || !(18.5..141.5).contains(&y)
 }
 fn disc_deep(x: f64, y: f64) -> bool {
-    (x - 80.0).hypot(y - 80.0) < 58.5
+    libm::hypot(x - 80.0, y - 80.0) < 58.5
 }
 fn disc_far(x: f64, y: f64) -> bool {
-    (x - 80.0).hypot(y - 80.0) > 61.5
+    libm::hypot(x - 80.0, y - 80.0) > 61.5
 }
 
 #[test]
@@ -765,12 +765,12 @@ fn c28_holes_and_islands_have_no_gap_or_overlap() {
     // A red ring around a green disc around a blue dot, with a white hole in the ring's edge:
     // nested labels, holes wound against their outlines.
     let scene: Scene = Box::new(|x, y| {
-        let r = (x - 80.0).hypot(y - 80.0);
+        let r = libm::hypot(x - 80.0, y - 80.0);
         if r < 12.0 {
             BLUE
         } else if r < 35.0 {
             GREEN
-        } else if r < 60.0 && (x - 125.0).hypot(y - 80.0) >= 8.0 {
+        } else if r < 60.0 && libm::hypot(x - 125.0, y - 80.0) >= 8.0 {
             RED
         } else {
             WHITE
@@ -779,11 +779,12 @@ fn c28_holes_and_islands_have_no_gap_or_overlap() {
     let t = run(&render(160, 160, 2, &scene), &params(WHITE));
     assert_eq!(t.layers.len(), 3);
     let deep = |x: f64, y: f64| {
-        let r = (x - 80.0).hypot(y - 80.0);
-        r < 58.5 && (x - 125.0).hypot(y - 80.0) > 9.5
+        let r = libm::hypot(x - 80.0, y - 80.0);
+        r < 58.5 && libm::hypot(x - 125.0, y - 80.0) > 9.5
     };
-    let far =
-        |x: f64, y: f64| (x - 80.0).hypot(y - 80.0) > 61.5 || (x - 125.0).hypot(y - 80.0) < 6.5;
+    let far = |x: f64, y: f64| {
+        libm::hypot(x - 80.0, y - 80.0) > 61.5 || libm::hypot(x - 125.0, y - 80.0) < 6.5
+    };
     let (gap, over, stray, n) = gaps_overlaps(&t, 160, 160, deep, far);
     assert!(gap <= limit(n), "uncovered {gap} of {n}");
     assert!(over <= limit(n), "doubly covered {over} of {n}");
@@ -947,7 +948,7 @@ fn c30_eight_colours_on_2000_by_2000_take_under_four_seconds_of_thread_cpu() {
             100.0 + 450.0 * (bx.min(3) as f64 + 0.5),
             100.0 + 900.0 * (by as f64 + 0.5),
         );
-        if (x - cx).hypot(y - cy) < 150.0 {
+        if libm::hypot(x - cx, y - cy) < 150.0 {
             cols[(i + 1) % 8]
         } else {
             cols[i]

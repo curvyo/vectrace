@@ -74,7 +74,7 @@ fn read(model: &OcrModel, file: &str) -> Vec<TextLine> {
 /// The direction of a quad's top edge in degrees, pixel space.
 fn angle(line: &TextLine) -> f32 {
     let [a, b, _, _] = line.quad;
-    (b[1] - a[1]).atan2(b[0] - a[0]).to_degrees()
+    libm::atan2f(b[1] - a[1], b[0] - a[0]) * 57.295_78_f32
 }
 
 /// Criteria 1 and 2 on the tester's poster: every line in an included face reads exactly, and the

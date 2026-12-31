@@ -283,7 +283,7 @@ pub fn polygon(points: &[Point]) -> BezPath {
 /// The corners of a `w` x `h` rectangle centred at `c`, turned by `degrees` (clockwise on the
 /// y-down canvas), in drawing order.
 pub fn rotated_rect(c: Point, w: f64, h: f64, degrees: f64) -> Vec<Point> {
-    let (s, k) = degrees.to_radians().sin_cos();
+    let (s, k) = libm::sincos(degrees * (std::f64::consts::PI / 180.0));
     [(-w, -h), (w, -h), (w, h), (-w, h)]
         .iter()
         .map(|&(x, y)| {
@@ -312,8 +312,8 @@ pub fn arc_points(
     let steps = if closed_circle { n } else { n + 1 };
     (0..steps)
         .map(|i| {
-            let a = (from + (to - from) * i as f64 / n as f64).to_radians();
-            Point::new(c.x + r * a.cos(), c.y + r * a.sin())
+            let a = (from + (to - from) * i as f64 / n as f64) * (std::f64::consts::PI / 180.0);
+            Point::new(c.x + r * libm::cos(a), c.y + r * libm::sin(a))
         })
         .collect()
 }

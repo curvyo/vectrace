@@ -29,7 +29,7 @@ impl Artefact {
             Self::PaperTexture { seed } => paper_texture(picture, scale, seed),
             Self::Shadow => shade(picture, |x, y| {
                 // Distance past the line from (0.55, 0) to (1.0, 0.75), soft over 0.08.
-                let d = ((x - 0.55) * 0.75 - y * 0.45) / (0.75_f64.hypot(0.45));
+                let d = ((x - 0.55) * 0.75 - y * 0.45) / (libm::hypot(0.75_f64, 0.45));
                 1.0 - 0.5 * smoothstep(-0.04, 0.04, d)
             }),
             Self::Lighting => shade(picture, |x, y| 1.0 - 0.45 * (0.6 * x + 0.4 * y)),
@@ -76,7 +76,7 @@ fn scan_noise(picture: &mut Picture, amplitude: f64, seed: u64) {
         let r = 0.5 + noise.next().abs();
         for y in (cy - r).floor().max(0.0) as usize..((cy + r).ceil() as usize).min(h) {
             for x in (cx - r).floor().max(0.0) as usize..((cx + r).ceil() as usize).min(w) {
-                if (x as f64 + 0.5 - cx).hypot(y as f64 + 0.5 - cy) <= r {
+                if libm::hypot(x as f64 + 0.5 - cx, y as f64 + 0.5 - cy) <= r {
                     let i = (y * w + x) * 4;
                     for c in &mut picture.rgba[i..i + 3] {
                         *c = (*c).min(60);
@@ -119,8 +119,8 @@ fn paper_texture(picture: &mut Picture, scale: f64, seed: u64) {
             let mut f = 1.0 - 0.04 * (v + 1.0) - 0.015 * noise.next().abs();
             for &(cx, cy, a) in &fibres {
                 let (dx, dy) = (x as f64 - cx, y as f64 - cy);
-                let along = dx * a.cos() + dy * a.sin();
-                let across = -dx * a.sin() + dy * a.cos();
+                let along = dx * libm::cos(a) + dy * libm::sin(a);
+                let across = -dx * libm::sin(a) + dy * libm::cos(a);
                 if along.abs() < 12.0 * scale && across.abs() < 0.6 {
                     f -= 0.06;
                 }
@@ -162,7 +162,7 @@ fn quantise_plane(plane: &mut [f64], w: usize, h: usize, table: &[f64; 64]) {
         .map(|i: i32| {
             let (u, x) = (i / 8, i % 8);
             let c = if u == 0 { (0.125_f64).sqrt() } else { 0.5 };
-            c * ((2.0 * f64::from(x) + 1.0) * f64::from(u) * std::f64::consts::PI / 16.0).cos()
+            c * libm::cos((2.0 * f64::from(x) + 1.0) * f64::from(u) * std::f64::consts::PI / 16.0)
         })
         .collect();
     for by in (0..h).step_by(8) {

@@ -184,7 +184,9 @@ fn is_corner(a: &PathSeg, b: &PathSeg) -> bool {
     };
     let (u, v) = (tangent(a, 1.0), tangent(b, 0.0));
     let (lu, lv) = (u.hypot(), v.hypot());
-    lu > 0.0 && lv > 0.0 && u.dot(v) / (lu * lv) < 30.0_f64.to_radians().cos()
+    lu > 0.0
+        && lv > 0.0
+        && u.dot(v) / (lu * lv) < libm::cos(30.0_f64 * (std::f64::consts::PI / 180.0))
 }
 
 /// Whether `seg` at `t` runs within 30 degrees of the straight edge `points` (either way).
@@ -196,7 +198,7 @@ fn along(seg: &PathSeg, t: f64, points: &[Point]) -> bool {
     };
     let e = points[points.len() - 1] - points[0];
     let len = d.hypot() * e.hypot();
-    len == 0.0 || d.dot(e).abs() / len >= 30.0_f64.to_radians().cos()
+    len == 0.0 || d.dot(e).abs() / len >= libm::cos(30.0_f64 * (std::f64::consts::PI / 180.0))
 }
 
 /// Measures `edge` against `trace`.

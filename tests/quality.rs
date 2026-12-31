@@ -537,7 +537,7 @@ fn quality_table() {
 
 /// The geometric mean of `values`.
 fn geometric_mean(values: &[f64]) -> f64 {
-    (values.iter().map(|v| v.ln()).sum::<f64>() / values.len() as f64).exp()
+    libm::exp(values.iter().map(|v| libm::log(*v)).sum::<f64>() / values.len() as f64)
 }
 
 /// Criteria 62 to 64: the relations of the presets to Logo / Line art on the set, and Photo on
@@ -836,7 +836,7 @@ fn line_art_2000() -> common::Picture {
         );
         for y in y0..=y1 {
             for x in x0..=x1 {
-                let d = ((x as f64 + 0.5 - cx).powi(2) + (y as f64 + 0.5 - cy).powi(2)).sqrt();
+                let d = (common::sq(x as f64 + 0.5 - cx) + common::sq(y as f64 + 0.5 - cy)).sqrt();
                 if (d - r).abs() <= 2.0 {
                     levels[y * 2000 + x] = 0;
                 }

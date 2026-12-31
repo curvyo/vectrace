@@ -198,3 +198,8 @@ pub fn thread_cpu_seconds() -> f64 {
         .elapsed()
         .as_secs_f64()
 }
+
+/// `x * x`: a square without `powi`, which calls the platform's maths (ADR vtqk of the Curvyo repository).
+pub fn sq(x: f64) -> f64 {
+    x * x
+}

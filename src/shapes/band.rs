@@ -392,7 +392,7 @@ mod tests {
                 radius,
                 inner_ratio,
                 ..
-            } => 8.0 * radius.as_mm().powi(2) * inner_ratio * us,
+            } => 8.0 * radius.as_mm() * radius.as_mm() * inner_ratio * us,
             _ => 0.0,
         };
         let between = area(&offset(p + 1.0)) - area(&offset(p - 1.0));

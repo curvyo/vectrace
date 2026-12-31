@@ -147,7 +147,7 @@ fn transform(text: String) -> Affine {
             ("scale", [s]) => Affine::scale(*s),
             ("scale", [x, y]) => Affine::scale_non_uniform(*x, *y),
             ("matrix", &[a0, a1, a2, a3, a4, a5]) => Affine::new([a0, a1, a2, a3, a4, a5]),
-            ("rotate", [a]) => Affine::rotate(a.to_radians()),
+            ("rotate", [a]) => Affine::rotate(a * (std::f64::consts::PI / 180.0)),
             _ => Affine::IDENTITY,
         };
         total *= step;

@@ -160,9 +160,9 @@ fn c15_alpha_counts_once_and_transparent_is_never_content() {
 fn c16_remove_background_keeps_the_pale_element_on_blue() {
     let d = draw(&logo_blue());
     let suggested = suggest_background(d.picture.raster()).unwrap();
-    let distance = (f64::from(suggested.r) - f64::from(BLUE_PAPER[0])).powi(2)
-        + (f64::from(suggested.g) - f64::from(BLUE_PAPER[1])).powi(2)
-        + (f64::from(suggested.b) - f64::from(BLUE_PAPER[2])).powi(2);
+    let distance = common::sq(f64::from(suggested.r) - f64::from(BLUE_PAPER[0]))
+        + common::sq(f64::from(suggested.g) - f64::from(BLUE_PAPER[1]))
+        + common::sq(f64::from(suggested.b) - f64::from(BLUE_PAPER[2]));
     assert!(distance.sqrt() / 255.0 <= 0.02, "{suggested:?}");
     let params = TraceParams {
         selection: Selection::RemoveBackground {

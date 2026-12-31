@@ -321,8 +321,8 @@ mod tests {
         let points: Vec<(f64, f64)> = (0..720)
             .map(|k| {
                 let t = f64::from(k) * std::f64::consts::TAU / 720.0;
-                let r = 25.0 * (1.0 + 0.03 * (3.0 * t).sin());
-                (r * t.cos(), r * t.sin())
+                let r = 25.0 * (1.0 + 0.03 * libm::sin(3.0 * t));
+                (r * libm::cos(t), r * libm::sin(t))
             })
             .collect();
         assert_eq!(fit_outline(&sampled(&polygon(&points)), 0.2), None);

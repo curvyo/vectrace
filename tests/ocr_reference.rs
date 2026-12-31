@@ -70,7 +70,7 @@ fn the_reference_set_reads_exactly() {
         assert!(exact + 1 >= image.lines.len().max(2), "{found:?}");
         if let Some(rotation) = image.rotation_degrees {
             let q = lines[0].quad;
-            let angle = (q[1][1] - q[0][1]).atan2(q[1][0] - q[0][0]).to_degrees();
+            let angle = libm::atan2f(q[1][1] - q[0][1], q[1][0] - q[0][0]) * 57.295_78_f32;
             println!("{}: rotation {angle:.2} degrees", image.file);
             assert!((angle - rotation).abs() <= 1.0, "{angle}");
         }
@@ -144,7 +144,7 @@ fn detection_and_recognition_times() {
                 line.confidence.iter().copied().fold(1.0_f32, f32::min),
                 q[0][0],
                 q[0][1],
-                (q[3][1] - q[0][1]).hypot(q[3][0] - q[0][0])
+                libm::hypotf(q[3][1] - q[0][1], q[3][0] - q[0][0])
             );
         }
     }

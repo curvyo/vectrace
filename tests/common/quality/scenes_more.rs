@@ -27,7 +27,7 @@ pub fn sketch_bowed() -> Built {
             // A circular arc of sagitta 2 over the chord of 200: r = (100² + 2²) / 4.
             let r = (100.0_f64 * 100.0 + 4.0) / 4.0;
             let y = 60.0 + 200.0 * t;
-            let x = 260.0 + (r * r - (y - 160.0).powi(2)).sqrt() - (r - 2.0);
+            let x = 260.0 + (r * r - crate::common::sq(y - 160.0)).sqrt() - (r - 2.0);
             p(x, y)
         })
         .collect();
@@ -45,9 +45,12 @@ pub fn sketch_bowed() -> Built {
     // A hand-drawn wobbly loop: no corner anywhere.
     let loop_points: Vec<Point> = (0..720)
         .map(|i| {
-            let a = f64::from(i).to_radians() * 0.5;
-            let r = 1.0 + 0.03 * (5.0 * a).sin() + 0.015 * (13.0 * a).sin();
-            p(380.0 + 80.0 * r * a.cos(), 200.0 + 120.0 * r * a.sin())
+            let a = (f64::from(i) * (std::f64::consts::PI / 180.0)) * 0.5;
+            let r = 1.0 + 0.03 * libm::sin(5.0 * a) + 0.015 * libm::sin(13.0 * a);
+            p(
+                380.0 + 80.0 * r * libm::cos(a),
+                200.0 + 120.0 * r * libm::sin(a),
+            )
         })
         .collect();
     let mut wobble = loop_points.clone();
@@ -77,7 +80,7 @@ pub fn sketch_strokes() -> Built {
             let (a, b) = (corners[i], corners[(i + 1) % 4]);
             let over = 6.0 * noise.next().abs();
             let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-            let len = dx.hypot(dy);
+            let len = libm::hypot(dx, dy);
             let (ux, uy) = (dx / len, dy / len);
             strokes.push((
                 (a.0 - ux * over + j, a.1 - uy * over - j),
@@ -91,10 +94,14 @@ pub fn sketch_strokes() -> Built {
         let mut last = (360.0, y0);
         for i in 1..=40 {
             let x = 360.0 + 5.0 * f64::from(i);
-            let y = y0 + 18.0 * (x / 40.0 + f64::from(k)).sin();
+            let y = y0 + 18.0 * libm::sin(x / 40.0 + f64::from(k));
             // Tapered: thin at both ends.
             let t = f64::from(i) / 40.0;
-            strokes.push((last, (x, y), 0.4 + 1.8 * (std::f64::consts::PI * t).sin()));
+            strokes.push((
+                last,
+                (x, y),
+                0.4 + 1.8 * libm::sin(std::f64::consts::PI * t),
+            ));
             last = (x, y);
         }
     }
@@ -156,7 +163,7 @@ pub fn sketch_stippling() -> Built {
 }
 
 fn ellipse(q: (f64, f64), c: (f64, f64), rx: f64, ry: f64) -> bool {
-    ((q.0 - c.0) / rx).powi(2) + ((q.1 - c.1) / ry).powi(2) <= 1.0
+    crate::common::sq((q.0 - c.0) / rx) + crate::common::sq((q.1 - c.1) / ry) <= 1.0
 }
 
 pub fn ai_portrait() -> Built {
@@ -168,13 +175,13 @@ pub fn ai_portrait() -> Built {
         // White strands cut through the hood: thin sine curves.
         let strand = (0..8).any(|k| {
             let x0 = 150.0 + 40.0 * f64::from(k);
-            let sx = x0 + 14.0 * (y / 45.0 + f64::from(k)).sin();
+            let sx = x0 + 14.0 * libm::sin(y / 45.0 + f64::from(k));
             y < 420.0 && (x - sx).abs() < 0.9 && !ellipse(q, (300.0, 320.0), 100.0, 130.0)
         });
         let eyes = ellipse(q, (265.0, 300.0), 14.0, 7.0) || ellipse(q, (335.0, 300.0), 14.0, 7.0);
         let mouth = {
-            let d = ((x - 300.0).powi(2) + (y - 330.0).powi(2)).sqrt();
-            (d - 45.0).abs() < 2.0 + 1.5 * ((x - 300.0) / 45.0).cos() && y > 355.0
+            let d = (crate::common::sq(x - 300.0) + crate::common::sq(y - 330.0)).sqrt();
+            (d - 45.0).abs() < 2.0 + 1.5 * libm::cos((x - 300.0) / 45.0) && y > 355.0
         };
         (hood && !face && !strand) || eyes || mouth
     });
@@ -193,8 +200,8 @@ pub fn ai_portrait() -> Built {
 
 pub fn ai_hatching() -> Built {
     let inside = Arc::new(|x: f64, y: f64| {
-        let d = ((x - 300.0).powi(2) + (y - 300.0).powi(2)).sqrt();
-        let band = ((y + 20.0 * (x / 60.0).sin()) / 10.0).rem_euclid(1.0);
+        let d = (crate::common::sq(x - 300.0) + crate::common::sq(y - 300.0)).sqrt();
+        let band = ((y + 20.0 * libm::sin(x / 60.0)) / 10.0).rem_euclid(1.0);
         // Engraving: the lines swell towards the lower right.
         let width = 0.15 + 0.45 * ((x + y) / 1200.0);
         (d < 250.0 && band < width) || (d - 262.0).abs() < 3.0

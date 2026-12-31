@@ -65,7 +65,7 @@ fn star(cx: f64, cy: f64, outer: f64, inner: f64, points: usize) -> Vec<(f64, f6
         .map(|i| {
             let r = if i % 2 == 0 { outer } else { inner };
             let a = std::f64::consts::PI * i as f64 / points as f64 - std::f64::consts::FRAC_PI_2;
-            (cx + r * a.cos(), cy + r * a.sin())
+            (cx + r * libm::cos(a), cy + r * libm::sin(a))
         })
         .collect()
 }
@@ -187,7 +187,7 @@ pub fn quality_set() -> Vec<QualityImage> {
     let logo = {
         let star = star(420.0, 190.0, 140.0, 60.0, 5);
         render_with_truth(600, 400, 4, move |x, y| {
-            let d = ((x - 150.0).powi(2) + (y - 190.0).powi(2)).sqrt();
+            let d = (crate::common::sq(x - 150.0) + crate::common::sq(y - 190.0)).sqrt();
             (50.0..=110.0).contains(&d)
                 || in_polygon((x, y), &star)
                 || ((60.0..540.0).contains(&x) && (345.0..372.0).contains(&y))
@@ -201,12 +201,15 @@ pub fn quality_set() -> Vec<QualityImage> {
     };
     let small = small_text_with_truth(1);
     let line_art = {
-        let skew = 1.5_f64.to_radians();
+        let skew = 1.5_f64 * (std::f64::consts::PI / 180.0);
         let mut strokes = Vec::new();
         let spiral: Vec<(f64, f64)> = (0..400)
             .map(|i| {
                 let t = f64::from(i) * 0.05;
-                (200.0 + 6.0 * t * t.cos(), 200.0 + 6.0 * t * t.sin())
+                (
+                    200.0 + 6.0 * t * libm::cos(t),
+                    200.0 + 6.0 * t * libm::sin(t),
+                )
             })
             .collect();
         strokes.extend(spiral.windows(2).map(|w| (w[0], w[1])));
@@ -214,15 +217,15 @@ pub fn quality_set() -> Vec<QualityImage> {
             let wave: Vec<(f64, f64)> = (0..=120)
                 .map(|i| {
                     let x = 40.0 + f64::from(i) * 4.4;
-                    (x, 430.0 + f64::from(k) * 40.0 + 15.0 * (x / 37.0).sin())
+                    (x, 430.0 + f64::from(k) * 40.0 + 15.0 * libm::sin(x / 37.0))
                 })
                 .collect();
             strokes.extend(wave.windows(2).map(|w| (w[0], w[1])));
         }
         let drawn = render_with_truth(600, 600, 4, move |x, y| {
             let (sx, sy) = (
-                x * skew.cos() + y * skew.sin(),
-                -x * skew.sin() + y * skew.cos(),
+                x * libm::cos(skew) + y * libm::sin(skew),
+                -x * libm::sin(skew) + y * libm::cos(skew),
             );
             near_strokes((sx, sy), &strokes, 2.5)
         });
@@ -240,8 +243,8 @@ pub fn quality_set() -> Vec<QualityImage> {
             .map(|i| {
                 let a = f64::from(i) * 0.9;
                 (
-                    300.0 + 120.0 * a.cos(),
-                    300.0 + 120.0 * a.sin(),
+                    300.0 + 120.0 * libm::cos(a),
+                    300.0 + 120.0 * libm::sin(a),
                     7.0 + 3.0 * noise.next(),
                 )
             })
@@ -249,11 +252,11 @@ pub fn quality_set() -> Vec<QualityImage> {
         let drawn = render_with_truth(600, 600, 4, move |x, y| {
             let inside = blobs
                 .iter()
-                .any(|&(cx, cy, r)| (x - cx).powi(2) + (y - cy).powi(2) <= r * r);
+                .any(|&(cx, cy, r)| crate::common::sq(x - cx) + crate::common::sq(y - cy) <= r * r);
             inside
-                && !holes
-                    .iter()
-                    .any(|&(cx, cy, r)| (x - cx).powi(2) + (y - cy).powi(2) <= r * r)
+                && !holes.iter().any(|&(cx, cy, r)| {
+                    crate::common::sq(x - cx) + crate::common::sq(y - cy) <= r * r
+                })
         });
         (with_noise(drawn.0, 18.0, 11), drawn.1)
     };
@@ -301,11 +304,13 @@ pub fn quality_set() -> Vec<QualityImage> {
                     || (near_y && ((x - x0).abs() <= 1.5 || (x - x1).abs() <= 1.5))
             });
             let on_circle = circles.iter().any(|&(cx, cy, r)| {
-                (((x - cx).powi(2) + (y - cy).powi(2)).sqrt() - r).abs() <= 1.5
+                ((crate::common::sq(x - cx) + crate::common::sq(y - cy)).sqrt() - r).abs() <= 1.5
             });
             // An arc: the upper half of a circle.
             let arc = y <= 430.0
-                && ((((x - 600.0).powi(2) + (y - 430.0).powi(2)).sqrt() - 100.0).abs() <= 1.5);
+                && (((crate::common::sq(x - 600.0) + crate::common::sq(y - 430.0)).sqrt() - 100.0)
+                    .abs()
+                    <= 1.5);
             on_rect || on_circle || arc
         })
     };
@@ -389,7 +394,7 @@ pub fn photograph() -> Picture {
             let (fx, fy) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
             // Sky to ground: light at the top, mid grey at the bottom, with clouds.
             let mut v = 225.0 - 90.0 * fy / f64::from(height)
-                + 18.0 * (fx / 23.0).sin() * (fy / 31.0).cos();
+                + 18.0 * libm::sin(fx / 23.0) * libm::cos(fy / 31.0);
             // Buildings: dark blocks with lit windows.
             for &(x0, x1, top, grey) in &[
                 (150.0, 210.0, 90.0, 70.0),
@@ -403,13 +408,13 @@ pub fn photograph() -> Picture {
             }
             // Trees: dark round crowns with leafy texture.
             for &(cx, cy, r) in &blobs {
-                let d = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt();
+                let d = (crate::common::sq(fx - cx) + crate::common::sq(fy - cy)).sqrt();
                 let inside = soft(d - r);
-                let leaves = 60.0 + 35.0 * ((fx * 0.9).sin() * (fy * 1.1).cos());
+                let leaves = 60.0 + 35.0 * (libm::sin(fx * 0.9) * libm::cos(fy * 1.1));
                 v = v * (1.0 - inside) + leaves * inside;
             }
             // A figure: head and body.
-            let head = ((fx - 280.0).powi(2) + (fy - 205.0).powi(2)).sqrt();
+            let head = (crate::common::sq(fx - 280.0) + crate::common::sq(fy - 205.0)).sqrt();
             let body = soft((fx - 280.0).abs() - 12.0)
                 .min(soft(215.0 - fy))
                 .min(soft(fy - 275.0));

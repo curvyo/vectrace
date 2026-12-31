@@ -81,7 +81,8 @@ fn otsu(histogram: &[u64; 256]) -> u8 {
         }
         let mean_dark = sum_dark / weight_dark;
         let mean_light = (sum_all - sum_dark) / weight_light;
-        let between = weight_dark * weight_light * (mean_dark - mean_light).powi(2);
+        let between =
+            weight_dark * weight_light * (mean_dark - mean_light) * (mean_dark - mean_light);
         // Equal within the rounding of the sums: one plateau.
         let tolerance = best * 1e-12;
         if between > best + tolerance {

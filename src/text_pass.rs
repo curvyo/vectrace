@@ -24,9 +24,9 @@ const QUAD_GROWTH: f64 = 0.2;
 /// `quad` grown by [`QUAD_GROWTH`] of its height along its own axes.
 fn grown(quad: &[[f64; 2]; 4]) -> [[f64; 2]; 4] {
     let across = [quad[3][0] - quad[0][0], quad[3][1] - quad[0][1]];
-    let height = across[0].hypot(across[1]);
+    let height = libm::hypot(across[0], across[1]);
     let along = [quad[1][0] - quad[0][0], quad[1][1] - quad[0][1]];
-    let length = along[0].hypot(along[1]);
+    let length = libm::hypot(along[0], along[1]);
     if height <= 0.0 || length <= 0.0 {
         return *quad;
     }

@@ -73,7 +73,7 @@ fn distance(a: &str, b: &str) -> usize {
 /// The angle of the line's top edge, degrees.
 fn angle(line: &TextLine) -> f32 {
     let q = line.quad;
-    (q[1][1] - q[0][1]).atan2(q[1][0] - q[0][0]).to_degrees()
+    libm::atan2f(q[1][1] - q[0][1], q[1][0] - q[0][0]) * 57.295_78_f32
 }
 
 /// The turn from `want` to the line's top edge, degrees in -180 to 180.
